@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 SKI魔法学術院 - Combinator Magic Battle</title>
+    <!-- Tailwind CSS & Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=M+PLUS+Rounded+1c:wght@400;700;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background: #090d16;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(168, 85, 247, 0.15) 0%, transparent 50%);
+        }
+        .magic-font {
+            font-family: 'Cinzel', serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+        /* Shake effect */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px) rotate(-1deg); }
+            75% { transform: translateX(6px) rotate(1deg); }
+        }
+        .shake-anim {
+            animation: shake 0.2s ease-in-out double;
+        }
+        /* Active glowing classes */
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+        .glow-purple {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl">🔮</span>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-wide magic-font text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-400 to-purple-400">SKI MAGIC ACADEMY</h1>
+                    <p class="text-xs text-slate-400">コンビネータ数論魔法学・実技シミュレーター</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="stage-badge" class="px-3 py-1 bg-purple-950/80 border border-purple-500/30 text-purple-300 rounded-full text-xs font-semibold">
+                    STAGE 1: 見習いゴブリン
+                </span>
+                <button onclick="resetGame()" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs transition flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-left"></i> 全体リセット
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 w-full flex-grow">
+        
+        <!-- Left Column: Combat Arena (4 Cols) -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            <!-- Combatants Panel -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden flex-grow flex flex-col justify-between">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-red-500"></div>
+                
+                <!-- Player Box -->
+                <div id="player-card" class="bg-slate-950/60 border border-emerald-500/10 rounded-xl p-4 transition-all">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold flex items-center gap-2 text-emerald-400">
+                            <span class="text-xl">🧙‍♂️</span> あなた (大魔導士)
+                        </span>
+                        <span id="player-hp-txt" class="code-font text-emerald-300 font-bold">100 / 100</span>
+                    </div>
+                    <div class="w-full bg-slate-900 h-3 rounded-full overflow-hidden border border-slate-800">
+                        <div id="player-hp-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full w-full transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <!-- Battle VS Mid-point -->
+                <div class="my-4 flex justify-center items-center">
+                    <div class="h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent flex-grow"></div>
+                    <span class="mx-4 text-xs font-bold text-slate-500 uppercase tracking-widest magic-font">Reduction Battle</span>
+                    <div class="h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent flex-grow"></div>
+                </div>
+
+                <!-- Enemy Box -->
+                <div id="enemy-card" class="bg-slate-950/60 border border-red-500/10 rounded-xl p-4 transition-all">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold flex items-center gap-2 text-red-400">
+                            <span id="enemy-emoji" class="text-xl">👹</span> <span id="enemy-name">見習いゴブリン</span>
+                        </span>
+                        <span id="enemy-hp-txt" class="code-font text-red-300 font-bold">50 / 50</span>
+                    </div>
+                    <div class="w-full bg-slate-900 h-3 rounded-full overflow-hidden border border-slate-800">
+                        <div id="enemy-hp-bar" class="bg-gradient-to-r from-red-500 to-rose-400 h-full w-full transition-all duration-300"></div>
+                    </div>
+                    <div class="mt-2 text-xs text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-skull"></i> 敵の行動: <span id="enemy-intent" class="text-rose-300">火球魔法 (威力 8)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grimoire / Spell Presets -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
+                <h3 class="text-md font-bold mb-3 text-cyan-400 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i> 呪文の魔導書 (プリセット)
+                </h3>
+                <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                    SKIコンビネータを組み合わせた魔法。選択するとエディタに展開されます。
+                </p>
+                <div class="flex flex-col gap-3 overflow-y-auto max-h-[220px] pr-1">
+                    
+                    <button onclick="loadPreset('[💥 ⭐⭐⭐⭐⭐]')" class="text-left p-2.5 bg-slate-950/50 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500/30 rounded-lg transition group">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-cyan-300 group-hover:text-cyan-200">① 初級炎球魔法</span>
+                            <span class="text-[10px] bg-cyan-950 text-cyan-400 px-1.5 py-0.5 rounded">基本</span>
+                        </div>
+                        <p class="code-font text-xs mt-1 text-slate-400">[💥 ⭐⭐⭐⭐⭐]</p>
+                        <p class="text-[10px] text-slate-500 mt-1">威力5のダメージを直接与える、最も単純な魔法構造。</p>
+                    </button>
+
+                    <button onclick="loadPreset('[💥 [⚡ ⭐⭐⭐⭐⭐]]')" class="text-left p-2.5 bg-slate-950/50 hover:bg-slate-850 border border-slate-800 hover:border-purple-500/30 rounded-lg transition group">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-purple-300 group-hover:text-purple-200">② 倍化炎球 (増幅)</span>
+                            <span class="text-[10px] bg-purple-950 text-purple-400 px-1.5 py-0.5 rounded">合成</span>
+                        </div>
+                        <p class="code-font text-xs mt-1 text-slate-400">[💥 [⚡ ⭐⭐⭐⭐⭐]]</p>
+                        <p class="text-[10px] text-slate-500 mt-1">引数部分で [⚡ 5] が評価され、威力10の攻撃に昇華します。</p>
+                    </button>
+
+                    <button onclick="loadPreset('[[[🏰 💥] 🪞] ⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐]')" class="text-left p-2.5 bg-slate-950/50 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/30 rounded-lg transition group">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-amber-300 group-hover:text-amber-200">③ 🏰 Kの盾と火球</span>
+                            <span class="text-[10px] bg-amber-950 text-amber-400 px-1.5 py-0.5 rounded">K-計算</span>
+                        </div>
+                        <p class="code-font text-xs mt-1 text-slate-400">[[[🏰 💥] 🪞] ⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐]</p>
+                        <p class="text-[10px] text-slate-500 mt-1">🏰の作用で中間の 🪞(盾) が消去され、[💥 10] が残って発動します。</p>
+                    </button>
+
+                    <button onclick="loadPreset('[[[🌀 [[🏰 🤝] [[🌀 [🏰 💥]] 🪞]]] [[🌀 [🏰 💚]] 🪞]] ⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐]')" class="text-left p-2.5 bg-slate-950/50 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/30 rounded-lg transition group">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-emerald-300 group-hover:text-emerald-200">④ 🌀S式二重並列魔法 (極大)</span>
+                            <span class="text-[10px] bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded">S-分配</span>
+                        </div>
+                        <p class="code-font text-xs mt-1 text-slate-400">S (S (K 🤝) (S (K 💥) I)) (S (K 💚) I) 10</p>
+                        <p class="text-[10px] text-slate-500 mt-1">S分配律を用いて、魔力10を「攻撃💥」と「回復💚」に同時に分配し、結合🤝させます。</p>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Column: Spell Workshop / Editor (5 Cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex-grow flex flex-col justify-between">
+                
+                <div>
+                    <h3 class="text-md font-bold mb-3 text-cyan-400 flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-wand-sparkles"></i> 魔法陣エディタ</span>
+                        <span id="ast-valid-badge" class="text-[10px] px-2 py-0.5 bg-slate-850 text-slate-400 rounded-full">構文チェック待機</span>
+                    </h3>
+                    
+                    <!-- Text Area representing the visual magic grid -->
+                    <div class="relative mb-4">
+                        <textarea id="spell-input" 
+                                  oninput="validateInput()"
+                                  class="w-full h-44 bg-slate-950 border-2 border-slate-800 focus:border-cyan-500 rounded-xl p-4 font-mono text-lg text-slate-100 placeholder-slate-700 focus:outline-none transition-all duration-200 resize-none code-font"
+                                  placeholder="[💥 ⭐⭐⭐⭐⭐]"></textarea>
+                        <div class="absolute bottom-3 right-3 flex gap-2">
+                            <button onclick="clearInput()" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 rounded text-xs transition">
+                                <i class="fa-solid fa-trash-can"></i> クリア
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Visual Keyboard Pallete -->
+                    <div class="mb-4">
+                        <div class="text-xs font-semibold text-slate-400 mb-2">魔法ルーン刻印盤 (タップで入力)</div>
+                        
+                        <!-- Categorized keypad layout -->
+                        <div class="grid grid-cols-5 gap-2">
+                            <!-- Group 1: Syntactic structure -->
+                            <button onclick="insertAtCursor('[')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center font-bold text-indigo-400 transition hover:border-indigo-500/50">
+                                [ <span class="block text-[9px] text-slate-500 font-normal">結合始</span>
+                            </button>
+                            <button onclick="insertAtCursor(']')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center font-bold text-indigo-400 transition hover:border-indigo-500/50">
+                                ] <span class="block text-[9px] text-slate-500 font-normal">結合終</span>
+                            </button>
+                            
+                            <!-- Group 2: Combinators -->
+                            <button onclick="insertAtCursor('🌀')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-cyan-500/50" title="S: 分配">
+                                🌀 <span class="block text-[9px] text-cyan-400 font-bold magic-font">S</span>
+                            </button>
+                            <button onclick="insertAtCursor('🏰')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-amber-500/50" title="K: 遮断・中和">
+                                🏰 <span class="block text-[9px] text-amber-400 font-bold magic-font">K</span>
+                            </button>
+                            <button onclick="insertAtCursor('🪞')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-purple-500/50" title="I: 鏡・恒等">
+                                🪞 <span class="block text-[9px] text-purple-400 font-bold magic-font">I</span>
+                            </button>
+
+                            <!-- Group 3: Primitives -->
+                            <button onclick="insertAtCursor('💥')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-red-500/50" title="Attack: 攻撃">
+                                💥 <span class="block text-[9px] text-red-400 font-bold">攻撃</span>
+                            </button>
+                            <button onclick="insertAtCursor('💚')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-emerald-500/50" title="Heal: 回復">
+                                💚 <span class="block text-[9px] text-emerald-400 font-bold">回復</span>
+                            </button>
+                            <button onclick="insertAtCursor('⚡')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-yellow-500/50" title="Double: 増幅">
+                                ⚡ <span class="block text-[9px] text-yellow-400 font-bold">倍化</span>
+                            </button>
+                            <button onclick="insertAtCursor('🤝')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-blue-500/50" title="Dual Cast: 二重結合">
+                                🤝 <span class="block text-[9px] text-blue-400 font-bold">二重</span>
+                            </button>
+                            <button onclick="insertAtCursor('⭐')" class="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-center text-lg transition hover:border-pink-500/50" title="Mana Value (1)">
+                                ⭐ <span class="block text-[9px] text-pink-400 font-bold">魔素</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Run / Cast Action Controls -->
+                <div class="pt-4 border-t border-slate-800 flex flex-col gap-3">
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>💡 二項結合（[A B]）を原則とする左結合ルール</span>
+                        <span>[A B C] ＝ [[A B] C]</span>
+                    </div>
+                    <div class="flex gap-4">
+                        <button id="btn-cast" onclick="startCasting()" class="flex-grow py-4 bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-slate-950 font-black text-md rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center gap-2 transform active:scale-[0.98] focus:outline-none">
+                            <span class="text-xl">🪄</span> 詠唱開始 (Cast Spell)
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Right Column: Step-by-Step Reduction Engine (3 Cols) -->
+        <div class="lg:col-span-3 flex flex-col gap-6">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex-grow flex flex-col justify-between max-h-[640px] lg:max-h-none overflow-hidden">
+                <div class="flex flex-col flex-grow overflow-hidden">
+                    <h3 class="text-md font-bold mb-3 text-cyan-400 flex items-center gap-2 border-b border-slate-800 pb-2">
+                        <i class="fa-solid fa-gears animate-spin-slow"></i> 展開・簡約ステップ
+                    </h3>
+                    
+                    <!-- Dynamic Step Logger -->
+                    <div id="step-log-container" class="flex-grow overflow-y-auto space-y-3 pr-1 py-1 code-font text-xs">
+                        <div class="text-slate-500 italic text-center py-12">呪文を詠唱すると、ここにラムダの簡約プロセスが可視化されます...</div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800 bg-slate-900 mt-2">
+                    <div class="text-xs text-slate-400 flex justify-between items-center">
+                        <span>簡約上限: 30ステップ</span>
+                        <span id="step-count-badge" class="px-2 py-0.5 bg-slate-850 rounded">0 steps</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Academic Guide and Mechanics Explanation (Full Width) -->
+    <section class="max-w-7xl mx-auto px-4 pb-12 w-full">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+            <h3 class="text-lg font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400 magic-font">
+                📚 呪術師のための「SKIコンビネータ計算」基本教本
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-slate-300">
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-cyan-300 text-sm mb-2 flex items-center gap-1">
+                        <span>🌀</span> Sコンビネータ (分配)
+                    </h4>
+                    <p class="leading-relaxed text-slate-400">
+                        引数を3つ取り、1つ目と2つ目のそれぞれに対して、3つ目の引数を分配・適用します。<br>
+                        <strong class="text-cyan-200 code-font">[[[🌀 x] y] z] → [[x z] [y z]]</strong><br>
+                        これを使うことで、任意のラムダ抽象をコンビネータ表現に変換でき、変数を一切使わずに並行処理を記述できます。
+                    </p>
+                </div>
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-amber-300 text-sm mb-2 flex items-center gap-1">
+                        <span>🏰</span> Kコンビネータ (定数・遮断)
+                    </h4>
+                    <p class="leading-relaxed text-slate-400">
+                        引数を2つ取り、2つ目を完全に消去して1つ目だけを返します。<br>
+                        <strong class="text-amber-200 code-font">[[🏰 x] y] → x</strong><br>
+                        魔法効果の実行制御（不要なシールドや、計算途中の不要なデータを中和して捨て去る魔法障壁など）に用います。
+                    </p>
+                </div>
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-purple-300 text-sm mb-2 flex items-center gap-1">
+                        <span>🪞</span> Iコンビネータ (鏡像・恒等)
+                    </h4>
+                    <p class="leading-relaxed text-slate-400">
+                        引数を1つ取り、何も加工せずにそのまま引数を出力します。<br>
+                        <strong class="text-purple-200 code-font">[🪞 x] → x</strong><br>
+                        「1つの機能」を直接対象に流し込む時に使う、最も原始的な中継器です。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950 text-slate-500 py-4 text-center text-xs">
+        <p>© 2026 SKI魔法学術院. Built with Pure Mathematical Magic & JavaScript.</p>
+    </footer>
+
+    <!-- Audio Effects (Using Web Audio API) -->
+    <script>
+        // Sound synthesis engine using Web Audio API so no external assets are required
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'hit') {
+                    // Explosion/Damage sound
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(250, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.3);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'heal') {
+                    // Chime/Healing sound
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.4);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'step') {
+                    // Click/Reduction sound
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.08);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'error') {
+                    // Error buzz
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.setValueAtTime(100, now + 0.15);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    // Win fanfare
+                    const freqs = [523.25, 659.25, 783.99, 1046.50];
+                    freqs.forEach((f, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        noteOsc.type = 'triangle';
+                        noteOsc.frequency.setValueAtTime(f, now + idx * 0.1);
+                        noteGain.gain.setValueAtTime(0.15, now + idx * 0.1);
+                        noteGain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.25);
+                        noteOsc.start(now + idx * 0.1);
+                        noteOsc.stop(now + idx * 0.1 + 0.3);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio contexts pending user interaction.", e);
+            }
+        }
+    </script>
+
+    <!-- AST and Parser Core Code -->
+    <script>
+        // Tokenizer
+        function tokenize(spellStr) {
+            // Normalize spaces and convert raw string to codepoint-array for perfect emoji handling
+            const cleanStr = spellStr.replace(/\s+/g, '');
+            const chars = Array.from(cleanStr);
+            const tokens = [];
+            let i = 0;
+            
+            while (i < chars.length) {
+                const c = chars[i];
+                if (c === '[' || c === ']' || c === '🌀' || c === '🏰' || c === '🪞' || c === '💥' || c === '💚' || c === '⚡' || c === '🤝') {
+                    tokens.push(c);
+                    i++;
+                } else if (c === '⭐') {
+                    let count = 0;
+                    while (i < chars.length && chars[i] === '⭐') {
+                        count++;
+                        i++;
+                    }
+                    tokens.push(count);
+                } else if (/\d/.test(c)) {
+                    // Support standard numeric digits too
+                    let numStr = '';
+                    while (i < chars.length && /\d/.test(chars[i])) {
+                        numStr += chars[i];
+                        i++;
+                    }
+                    tokens.push(parseInt(numStr, 10));
+                } else {
+                    // Ignore unrecognized characters
+                    i++;
+                }
+            }
+            return tokens;
+        }
+
+        // Left-Associative Recursive Descent Parser
+        // [A B C D] gets parsed as [[[A B] C] D]
+        function parseExpression(tokens) {
+            if (tokens.length === 0) throw new Error("構文エラー: 呪文が空です。");
+            
+            let token = tokens.shift();
+            if (token === '[') {
+                let exprs = [];
+                while (tokens.length > 0 && tokens[0] !== ']') {
+                    exprs.push(parseExpression(tokens));
+                }
+                if (tokens.length === 0 || tokens.shift() !== ']') {
+                    throw new Error("構文エラー: 閉じカッコ ']' が不足しています。");
+                }
+                if (exprs.length === 0) {
+                    throw new Error("構文エラー: 空の結合 '[]' は禁止されています。");
+                }
+                
+                // Left-associate the sequence
+                let acc = exprs[0];
+                for (let i = 1; i < exprs.length; i++) {
+                    acc = { type: 'app', left: acc, right: exprs[i] };
+                }
+                return acc;
+            } else if (token === ']') {
+                throw new Error("構文エラー: 予期しない閉じカッコ ']' が存在します。");
+            } else {
+                return { type: 'term', value: token };
+            }
+        }
+
+        // Main AST parsing gatekeeper
+        function buildAST(spellStr) {
+            const tokens = tokenize(spellStr);
+            if (tokens.length === 0) throw new Error("ルーンが存在しません。");
+            
+            // Check matching brackets first
+            let openCount = 0;
+            for(let t of tokens) {
+                if(t === '[') openCount++;
+                if(t === ']') openCount--;
+                if(openCount < 0) throw new Error("構文エラー: カッコの順序が不正です。");
+            }
+            if(openCount !== 0) throw new Error("構文エラー: カッコが対応していません。");
+
+            // Build AST
+            const ast = parseExpression(tokens);
+            
+            // If tokens remain, they must be outer expressions. S-expression should be fully covered.
+            if (tokens.length > 0) {
+                throw new Error("構文エラー: ルーンが孤立しています。全ての式を [ ] で囲んで結合してください。");
+            }
+            return ast;
+        }
+
+        // Represent AST nicely as string showing values and operators
+        function astToString(node) {
+            if (!node) return '';
+            if (node.type === 'term') {
+                if (typeof node.value === 'number') {
+                    if (node.value <= 10) return '⭐'.repeat(node.value);
+                    return `⭐x${node.value}`;
+                }
+                return node.value;
+            }
+            if (node.type === 'action') {
+                if (node.actionType === 'attack') return `(💥:${node.value})`;
+                if (node.actionType === 'heal') return `(💚:${node.value})`;
+                if (node.actionType === 'dual') return `[🤝 ${astToString(node.left)} ${astToString(node.right)}]`;
+            }
+            return `[${astToString(node.left)} ${astToString(node.right)}]`;
+        }
+
+        // Deep copy AST node
+        function cloneNode(node) {
+            if (!node) return null;
+            return JSON.parse(JSON.stringify(node));
+        }
+
+        // Evaluator / Normal Order Single-Step Reducer
+        // Finds the leftmost-outermost redex and reduces it.
+        function reduceOneStep(node) {
+            if (!node) return { reduced: false, node: null };
+
+            // 1. Redex: I x -> x
+            if (node.type === 'app' && node.left.type === 'term' && node.left.value === '🪞') {
+                return {
+                    reduced: true,
+                    node: cloneNode(node.right),
+                    desc: `🪞(I)恒等元適用: [🪞 x] の恒等性を証明し ${astToString(node.right)} をそのまま抽出しました。`
+                };
+            }
+
+            // 2. Redex: K x y -> x
+            if (node.type === 'app' && node.left.type === 'app' && node.left.left.type === 'term' && node.left.left.value === '🏰') {
+                const x = node.left.right;
+                return {
+                    reduced: true,
+                    node: cloneNode(x),
+                    desc: `🏰(K)消去適用: 不要な魔素を中和し、第1項の ${astToString(x)} のみを残しました。`
+                };
+            }
+
+            // 3. Redex: S x y z -> (x z) (y z)
+            if (node.type === 'app' && node.left.type === 'app' && node.left.left.type === 'app' && node.left.left.left.type === 'term' && node.left.left.left.value === '🌀') {
+                const x = node.left.left.right;
+                const y = node.left.right;
+                const z = node.right;
+
+                const newApp = {
+                    type: 'app',
+                    left: { type: 'app', left: cloneNode(x), right: cloneNode(z) },
+                    right: { type: 'app', left: cloneNode(y), right: cloneNode(z) }
+                };
+                return {
+                    reduced: true,
+                    node: newApp,
+                    desc: `🌀(S)分配適用: 魔素 ${astToString(z)} を並列展開し、両術式に分配結合しました。`
+                };
+            }
+
+            // 4. Redex: [⚡ N] -> 2*N
+            if (node.type === 'app' && node.left.type === 'term' && node.left.value === '⚡' && node.right.type === 'term' && typeof node.right.value === 'number') {
+                const baseVal = node.right.value;
+                return {
+                    reduced: true,
+                    node: { type: 'term', value: baseVal * 2 },
+                    desc: `⚡(倍化)適用: 魔術共振により魔素 ${baseVal} を2倍（${baseVal * 2}）に昇幅しました。`
+                };
+            }
+
+            // 5. Redex: [💥 N] -> Action Attack(N)
+            if (node.type === 'app' && node.left.type === 'term' && node.left.value === '💥' && node.right.type === 'term' && typeof node.right.value === 'number') {
+                return {
+                    reduced: true,
+                    node: { type: 'action', actionType: 'attack', value: node.right.value },
+                    desc: `💥(攻撃)結晶化: 実体化した炎球魔法オブジェクト (威力:${node.right.value}) を術式に展開しました。`
+                };
+            }
+
+            // 6. Redex: [💚 N] -> Action Heal(N)
+            if (node.type === 'app' && node.left.type === 'term' && node.left.value === '💚' && node.right.type === 'term' && typeof node.right.value === 'number') {
+                return {
+                    reduced: true,
+                    node: { type: 'action', actionType: 'heal', value: node.right.value },
+                    desc: `💚(治癒)結晶化: 実体化した回復術オブジェクト (治癒量:${node.right.value}) を術式に展開しました。`
+                };
+            }
+
+            // 7. Redex: [[🤝 A] B] -> Action Dual(A, B)
+            if (node.type === 'app' && node.left.type === 'app' && node.left.left.type === 'term' && node.left.left.value === '🤝' &&
+                node.left.right.type === 'action' && node.right.type === 'action') {
+                return {
+                    reduced: true,
+                    node: { type: 'action', actionType: 'dual', left: cloneNode(node.left.right), right: cloneNode(node.right) },
+                    desc: `🤝(結合)発動: 術式の二重結合。並列に配置された魔法効果を一本の統合ストリームに編み込みました。`
+                };
+            }
+
+            // Normal order reduction (Left child first)
+            if (node.type === 'app') {
+                const leftRes = reduceOneStep(node.left);
+                if (leftRes.reduced) {
+                    return {
+                        reduced: true,
+                        node: { type: 'app', left: leftRes.node, right: cloneNode(node.right) },
+                        desc: leftRes.desc
+                    };
+                }
+
+                const rightRes = reduceOneStep(node.right);
+                if (rightRes.reduced) {
+                    return {
+                        reduced: true,
+                        node: { type: 'app', left: cloneNode(node.left), right: rightRes.node },
+                        desc: rightRes.desc
+                    };
+                }
+            }
+
+            return { reduced: false, node: node };
+        }
+    </script>
+
+    <!-- Game Engine State and UI Management -->
+    <script>
+        // State
+        let player = { hp: 100, maxHp: 100 };
+        let enemy = { hp: 50, maxHp: 50, name: '見習いゴブリン', emoji: '👹', actionDesc: '火球魔法 (威力 8)', actionVal: 8, actionType: 'damage' };
+        let currentStage = 1;
+
+        const stages = [
+            { hp: 50, name: '見習いゴブリン', emoji: '👹', actionDesc: '火球魔法 (威力 8)', actionVal: 8, actionType: 'damage' },
+            { hp: 80, name: '悪堕ちした研究者', emoji: '🧙‍♀️', actionDesc: '倍化闇魔弾 (威力 15)', actionVal: 15, actionType: 'damage' },
+            { hp: 150, name: '混沌の虚無支配者', emoji: '👾', actionDesc: '虚無破砕魔法 (威力 25)', actionVal: 25, actionType: 'damage' }
+        ];
+
+        // On Load initialization
+        window.onload = () => {
+            initStage(1);
+            validateInput();
+        };
+
+        function initStage(stageNum) {
+            currentStage = stageNum;
+            const stageData = stages[stageNum - 1];
+            
+            enemy.name = stageData.name;
+            enemy.emoji = stageData.emoji;
+            enemy.maxHp = stageData.hp;
+            enemy.hp = stageData.hp;
+            enemy.actionDesc = stageData.actionDesc;
+            enemy.actionVal = stageData.actionVal;
+            enemy.actionType = stageData.actionType;
+
+            player.hp = player.maxHp;
+
+            document.getElementById('stage-badge').innerText = `STAGE ${stageNum}: ${enemy.name}`;
+            document.getElementById('enemy-name').innerText = enemy.name;
+            document.getElementById('enemy-emoji').innerText = enemy.emoji;
+            document.getElementById('enemy-intent').innerText = enemy.actionDesc;
+
+            updateUI();
+            
+            // Clear step log
+            const logger = document.getElementById('step-log-container');
+            logger.innerHTML = `<div class="text-slate-500 italic text-center py-12">新たな強敵が現れた！詠唱を行いコンビネータの力をぶつけよう。</div>`;
+            document.getElementById('step-count-badge').innerText = '0 steps';
+        }
+
+        function updateUI() {
+            // Player Bar update
+            const pPct = Math.max(0, (player.hp / player.maxHp) * 100);
+            document.getElementById('player-hp-bar').style.width = `${pPct}%`;
+            document.getElementById('player-hp-txt').innerText = `${player.hp} / ${player.maxHp}`;
+            
+            // Enemy Bar update
+            const ePct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
+            document.getElementById('enemy-hp-bar').style.width = `${ePct}%`;
+            document.getElementById('enemy-hp-txt').innerText = `${enemy.hp} / ${enemy.maxHp}`;
+        }
+
+        function resetGame() {
+            initStage(1);
+        }
+
+        // Live AST Validator badge on typing
+        function validateInput() {
+            const inputVal = document.getElementById('spell-input').value;
+            const badge = document.getElementById('ast-valid-badge');
+            
+            if(!inputVal.trim()) {
+                badge.innerText = "呪文未入力";
+                badge.className = "text-[10px] px-2 py-0.5 bg-slate-800 text-slate-500 rounded-full";
+                return;
+            }
+
+            try {
+                buildAST(inputVal);
+                badge.innerText = "呪法陣 安定 (Valid)";
+                badge.className = "text-[10px] px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-500/30 rounded-full font-bold";
+            } catch(e) {
+                badge.innerText = "呪法不和 (Invalid Syntax)";
+                badge.className = "text-[10px] px-2 py-0.5 bg-rose-950 text-rose-400 border border-rose-500/30 rounded-full font-bold";
+            }
+        }
+
+        // Utilities
+        function clearInput() {
+            document.getElementById('spell-input').value = '';
+            validateInput();
+        }
+
+        function loadPreset(spell) {
+            document.getElementById('spell-input').value = spell;
+            validateInput();
+            playSound('step');
+        }
+
+        function insertAtCursor(val) {
+            const txtArea = document.getElementById('spell-input');
+            const start = txtArea.selectionStart;
+            const end = txtArea.selectionEnd;
+            const text = txtArea.value;
+            txtArea.value = text.substring(0, start) + val + text.substring(end);
+            txtArea.focus();
+            txtArea.selectionStart = txtArea.selectionEnd = start + val.length;
+            validateInput();
+            playSound('step');
+        }
+
+        // Perform combat calculations based on resolved actions
+        function executeAction(actionNode) {
+            if (!actionNode) return;
+
+            if (actionNode.type === 'action') {
+                if (actionNode.actionType === 'attack') {
+                    enemy.hp = Math.max(0, enemy.hp - actionNode.value);
+                    createLogEntry(`💥 攻撃魔法炸裂! ${enemy.name} に ${actionNode.value} ダメージ。`, 'text-cyan-400 font-bold border-l-2 border-cyan-400 pl-2 my-1');
+                    playSound('hit');
+                    document.getElementById('enemy-card').classList.add('shake-anim');
+                    setTimeout(() => document.getElementById('enemy-card').classList.remove('shake-anim'), 300);
+                } else if (actionNode.actionType === 'heal') {
+                    player.hp = Math.min(player.maxHp, player.hp + actionNode.value);
+                    createLogEntry(`💚 治癒魔法発動! あなたのHPが ${actionNode.value} 回復。`, 'text-emerald-400 font-bold border-l-2 border-emerald-400 pl-2 my-1');
+                    playSound('heal');
+                    document.getElementById('player-card').classList.add('shake-anim');
+                    setTimeout(() => document.getElementById('player-card').classList.remove('shake-anim'), 300);
+                } else if (actionNode.actionType === 'dual') {
+                    executeAction(actionNode.left);
+                    executeAction(actionNode.right);
+                }
+            }
+        }
+
+        function createLogEntry(text, classes = "text-slate-300") {
+            const container = document.getElementById('step-log-container');
+            const div = document.createElement('div');
+            div.className = `p-2 bg-slate-950/80 rounded border border-slate-900/50 transition-all ${classes}`;
+            div.innerHTML = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Main Reduction & Battle Pipeline
+        async function startCasting() {
+            const inputVal = document.getElementById('spell-input').value;
+            if(!inputVal.trim()) return;
+
+            const logger = document.getElementById('step-log-container');
+            logger.innerHTML = ''; // Clear previous trace log
+            document.getElementById('step-count-badge').innerText = '0 steps';
+
+            // Disable Cast button during reduction loop to avoid concurrent evaluation states
+            const castBtn = document.getElementById('btn-cast');
+            castBtn.disabled = true;
+            castBtn.classList.add('opacity-50');
+
+            let ast;
+            try {
+                ast = buildAST(inputVal);
+            } catch(e) {
+                createLogEntry(`❌ 呪文構造崩壊: <br><span class="text-rose-400">${e.message}</span>`, 'border-2 border-rose-500/40 bg-rose-950/30');
+                playSound('error');
+                castBtn.disabled = false;
+                castBtn.classList.remove('opacity-50');
+                return;
+            }
+
+            createLogEntry(`🧙‍♂️ 詠唱開始: ${astToString(ast)}`, 'text-indigo-300 border-b border-indigo-900/50 pb-2');
+            
+            let isReducing = true;
+            let steps = 0;
+            const maxSteps = 30;
+
+            // Step-by-step reduction loop
+            while (isReducing && steps < maxSteps) {
+                steps++;
+                document.getElementById('step-count-badge').innerText = `${steps} steps`;
+                
+                const stepResult = reduceOneStep(ast);
+                if (stepResult.reduced) {
+                    ast = stepResult.node;
+                    createLogEntry(`
+                        <div class="flex justify-between text-[10px] text-slate-500 mb-1">
+                            <span>Step ${steps} ━━</span>
+                        </div>
+                        <div class="text-slate-300 font-semibold mb-1">${stepResult.desc}</div>
+                        <div class="code-font text-cyan-300 select-all overflow-x-auto whitespace-pre">${astToString(ast)}</div>
+                    `, 'border-l-2 border-slate-700 bg-slate-900/30');
+                    playSound('step');
+                    
+                    // Small delay to make it readable and look like a computer processing the reduction trace
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                } else {
+                    isReducing = false;
+                }
+            }
+
+            // Check if loop limit was reached
+            if (steps >= maxSteps) {
+                createLogEntry(`🚨 魔力暴走 (無限ループ検知): <br><span class="text-rose-400">コンビネータの過剰収束によりエネルギーが逆流しました！</span>`, 'border-2 border-rose-600 bg-rose-950/40');
+                playSound('error');
+                
+                // Backlash damage to player
+                player.hp = Math.max(0, player.hp - 15);
+                createLogEntry(`💥 逆流反動により、あなたが 15 の自傷ダメージを受けました。`, 'text-rose-400 font-bold');
+                updateUI();
+                
+                castBtn.disabled = false;
+                castBtn.classList.remove('opacity-50');
+                return;
+            }
+
+            // Execution Stage (if the AST reduced to an executable Action object)
+            createLogEntry(`⚙️ 簡約終点。最終術式状態: <br><span class="code-font text-purple-300 font-bold">${astToString(ast)}</span>`, 'border-t border-slate-800 mt-2 pt-2 text-center text-slate-400');
+            
+            if (ast && ast.type === 'action') {
+                executeAction(ast);
+            } else {
+                createLogEntry(`💨 魔法霧散 (Fizzle): 簡約結果が有効な発動オブジェクトに達しませんでした（恒等化、もしくは不完全な引数構造です）。`, 'text-slate-400 italic bg-slate-950/20');
+                playSound('error');
+            }
+
+            updateUI();
+
+            // Check Win Condition
+            if (enemy.hp <= 0) {
+                createLogEntry(`🎉 ${enemy.name} の撃破に成功しました！`, 'text-yellow-400 font-bold text-center text-md bg-yellow-950/30 border border-yellow-500/20 p-3 my-2');
+                playSound('win');
+                
+                if (currentStage < stages.length) {
+                    currentStage++;
+                    setTimeout(() => {
+                        alert(`祝！Stage ${currentStage - 1} クリア！次の魔法戦へ進みます。`);
+                        initStage(currentStage);
+                    }, 1000);
+                } else {
+                    setTimeout(() => {
+                        alert("🎉 全ての魔法戦士に勝利し、学術院の極大魔導士の称号を得ました！");
+                        resetGame();
+                    }, 1000);
+                }
+            } else {
+                // Enemy's Turn counter-action
+                await new Promise(resolve => setTimeout(resolve, 800));
+                createLogEntry(`👹 敵の反撃: ${enemy.name} の詠唱！`, 'text-rose-400 font-semibold mt-4 border-t border-slate-850 pt-2');
+                
+                player.hp = Math.max(0, player.hp - enemy.actionVal);
+                createLogEntry(`⚡ ${enemy.name} の「${enemy.actionDesc}」により、あなたが ${enemy.actionVal} ダメージを受けました。`, 'text-rose-300 border-l-2 border-rose-500 pl-2 my-1');
+                playSound('hit');
+                document.getElementById('player-card').classList.add('shake-anim');
+                setTimeout(() => document.getElementById('player-card').classList.remove('shake-anim'), 300);
+                
+                updateUI();
+
+                // Check Lose Condition
+                if (player.hp <= 0) {
+                    createLogEntry(`💀 あなたは力尽きました... 研究室に戻って術式を再構成してください。`, 'text-rose-500 font-extrabold text-center bg-rose-950/20 p-4 rounded-xl border border-rose-900/50 my-3');
+                    playSound('error');
+                    setTimeout(() => {
+                        alert("ゲームオーバー。修業をやり直しましょう。");
+                        initStage(currentStage);
+                    }, 1000);
+                }
+            }
+
+            // Re-enable Casting control
+            castBtn.disabled = false;
+            castBtn.classList.remove('opacity-50');
+        }
+    </script>
+</body>
+</html>
+<!--
+```eof
+
+### 🎮 ゲームの遊び方と設計仕様
+1. **結合規則**: このシミュレーターはSKIコンビネータの標準仕様に則り、左結合でパースされます。
+   * 例えば `[💥 ⭐⭐⭐⭐⭐]` は、単体の攻撃関数 `💥` に数値 `5`（スター5個分）を適用します。
+   * 括弧 `[` と `]` のネストを使って優先結合順位を制御できます。
+2. **無限ループ検知（魔力逆流）**:
+   * もし `[ [🌀 🪞 🪞] [🌀 🪞 🪞] ]`（SKIで言う `S I I (S I I)`）のような無限に膨張する呪文を唱えると、シミュレーターは30ステップで安全装置を作動させ、自傷ダメージを負わせることでプログラムハングを防ぎます。
+3. **魔導書（プリセット）**:
+   * 初心者向けの単純な火球から、分配律 `🌀` (S) を利用して単一の魔素から「回復」と「攻撃」を両立させて二重結合 `🤝` で発動する究極魔法まで、実際の計算機科学で使われるラムダ抽象 elimination をそのまま体験できます。
+
+「SKI魔法学術院」の実装ファイルをご活用いただき、ぜひその数理的なエレガンスをお楽しみください！
+   -->
+
